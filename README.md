@@ -92,3 +92,12 @@ tests/                  end-to-end test suite (13 tests)
 
 ## License
 MIT — see [LICENSE](LICENSE).
+
+## Dashboard (redesigned 30 Nov 2026)
+Streamlit + Plotly, dark climate theme, branded login, global station + date-range
+filters, scroll-to-zoom charts throughout. Seven sections: Overview (Pakistan
+station map, anomaly-marked temperature series, seasonal heatmap), Station
+Explorer, MapReduce Explorer (pipeline diagram + mapper/reducer code), ML Lab
+(z-score vs Isolation Forest comparison, correlation heatmap, forecast with
+confidence band), Alerts Center, Data & Quality, Support + Admin tickets.
+Theme lives in .streamlit/config.toml.
