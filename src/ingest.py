@@ -2,7 +2,7 @@
 import pandas as pd, pathlib, time, logging
 BASE = pathlib.Path(__file__).resolve().parents[1]
 REQ = ["date","station","temperature_c","rainfall_mm","humidity_pct","co2_ppm"]
-def load(path):
+def load(path, log_perf=True):
     p = pathlib.Path(path); t=time.time()
     df = pd.read_csv(p) if p.suffix==".csv" else pd.read_json(p)
     missing = [c for c in REQ if c not in df.columns]
@@ -12,7 +12,11 @@ def load(path):
     for c in ["temperature_c","rainfall_mm","humidity_pct","co2_ppm"]:
         df[c]=pd.to_numeric(df[c], errors="coerce")
         df[c]=df.groupby("station")[c].transform(lambda s: s.fillna(s.median()))  # graceful missing-data handling
-    logging.info(f"Ingested {before:,} rows in {time.time()-t:.2f}s")
+    el=time.time()-t; logging.info(f"Ingested {before:,} rows in {el:.2f}s")
+    if log_perf:
+        try:
+            from perf import record; record("ingest", el, before, "ingest.load")
+        except Exception: pass
     return df
 def write_partitioned(df, root=None):
     root = pathlib.Path(root or BASE/"data"/"hdfs_sim"); n=0

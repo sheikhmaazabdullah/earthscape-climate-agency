@@ -25,7 +25,8 @@ Verified figures: 9,135 records · 5 stations · 2020–2024 · 300 partitions �
 9. **Where does real data come from?** Open-Meteo Archive API (free, no key) — the fetcher
    pulled 1,827 real Karachi rows. The bundled 9,135-row set is synthetic with a fixed seed
    so results are reproducible; that assumption is stated in the ReadMe.
-10. **Security?** Role-based login (Admin/Analyst/Viewer), role checks per page, passwords are configured through environment variables (never stored in code) and hashed (SHA-256) in the database.
+10. **Security?** Role-based login (Admin/Analyst/Viewer), role checks per page, hashed
+    passwords in the database (SHA-256), demo credentials documented for evaluation only.
 11. **Database?** SQLite by default so it runs anywhere (users, stations, climate_records,
     alerts, support_tickets), with a dated backup (.db + .sql) and a MongoDB JSON export
     for MongoDB Compass.
@@ -36,5 +37,5 @@ Verified figures: 9,135 records · 5 stations · 2020–2024 · 300 partitions �
 14. **Limitations (say them before the examiner finds them)?** Single-node Hadoop, synthetic
     main dataset, satellite data is satellite-derived tables (not raw imagery), linear (not
     deep-learning) forecasts.
-15. **Your role / group?** Built as a five-member group eProject — know the pipeline end to end
-    and be able to explain every figure above from your own run.
+15. **Your role / group?** Group of 5, Term 6 — know the names
+    and enrolment numbers on the report cover.

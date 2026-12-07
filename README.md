@@ -1,103 +1,39 @@
-# EarthScape Climate Agency — Big Data Analytics Platform
+# EarthScape Climate Agency — Big Data eProject (Aptech) — COMPLETE
+A big-data climate analytics project: Hadoop-style partitioned storage, MapReduce aggregation,
+ML anomaly detection and an interactive Streamlit dashboard over 9,135 daily records from 5 Pakistani stations (2020-2024).
+Submission window: 08–12 Dec 2026 via ProConnect (submit on 08 Dec).
 
-A big-data platform that ingests climate data from weather stations, sensors and satellite-derived
-sources, stores it in a partitioned (HDFS-style) store, processes it with **Hadoop MapReduce**,
-applies **machine learning** for anomaly detection, trend forecasting and correlation analysis, and
-presents everything through an interactive dashboard with automated threshold alerts.
+## Run it (Windows, no Docker)
+1. pip install -r requirements.txt
+2. python src/generate_sample_data.py        # or: python src/fetch_openmeteo.py (real data)
+3. python src/ingest.py                       # partitioned HDFS-style storage (300 partitions)
+4. cat data/raw/climate_records.csv | python mapreduce/mapper.py | sort | python mapreduce/reducer.py
+5. python database/build_db.py                # SQLite DB + MongoDB JSON export
+6. streamlit run app.py        # or: python scripts/run_secure.py (HTTPS)
+Demo accounts (admin / analyst / viewer) are seeded on first run from the EARTHSCAPE_ADMIN_PASSWORD, EARTHSCAPE_ANALYST_PASSWORD and EARTHSCAPE_VIEWER_PASSWORD environment variables - no credentials are stored in this repository.
 
-Built as a five-member group eProject (Big Data) at Aptech, Karachi.
+## Dashboard (v2 — 7 Dec 2026)
+Streamlit + Plotly, dark climate theme, global station + date-range filters, scroll-to-zoom charts.
+Pages by role (viewer 5 · analyst 9 · admin 11): Overview · Station Explorer · **Live Stream** (real-time
+simulator integrated with batch history) · MapReduce Explorer · ML Lab · Alerts Center (editable thresholds,
+notification log) · Data & Quality (lineage + **Performance & monitoring**) · **User Guide & FAQ** · Support ·
+Admin — Support Tickets · **Admin — Security & Backups**. Theme lives in .streamlit/config.toml.
 
-![Architecture](diagrams/01_architecture.png)
+## Security & operations (added in v2)
+- Login checks **bcrypt** hashes in the SQLite `users` table; 5 failed attempts lock an account for 5 minutes; every page is role-gated (src/security.py); audit log of logins, denials, threshold changes, backups.
+- **Encrypted backups** (Fernet): `python src/backup.py` · `--list` · `--verify FILE` · `--restore FILE --out restored.db`. Key: `config/encryption.key` (shipped so the examiner can restore; keep it apart from backups in real use).
+- **Daily schedule (Windows)**: `scripts\schedule_backup.bat` (or `schedule_backup.ps1`) registers a 02:00 task. Linux cron: `0 2 * * * cd /path/to/project && python src/backup.py`.
+- **HTTPS**: `python scripts/run_secure.py` -> https://localhost:8502 (self-signed cert; browser warns once).
+- **Uptime probe**: `python scripts/healthcheck.py` (schedule every 5 min) and `--report`.
+- Support tickets live in the database, message text encrypted at rest.
+- Optional alert delivery: set EARTHSCAPE_SMTP_HOST/PORT/USER/PASS + EARTHSCAPE_ALERT_TO (email digest) and/or EARTHSCAPE_WEBHOOK_URL. Not configured by default; email/webhook paths were not tested against a live server.
+- User docs: docs/USER_GUIDE.md (also inside the app) · NFR notes (load balancing, monitoring, compliance): docs/NFR_NOTES.md.
+- The live SQLite file and climate CSVs are NOT encrypted (would need SQLCipher). Windows Task Scheduler scripts were written but not run on Windows by the author.
 
-## Verified results (from the bundled dataset)
-- **9,135** daily records · **5 stations** (Karachi, Lahore, Islamabad, Quetta, Peshawar) · 2020–2024
-- **300** partitioned files (year / month / station) · **300** monthly MapReduce aggregates
-- **30 anomalies** detected (per station-month z-score) · **578** threshold alerts
-- Warming trend at every station, e.g. Karachi **+0.065 °C/year** · temperature vs humidity correlation **−0.71**
-- **13/13** end-to-end tests pass (`tests/run_tests.py`) — see `docs/RESULTS.md` for full detail
+Windows (verified by the group on Windows, 21 Nov 2026): the same steps work in PowerShell;
+for the MapReduce step use:  cmd /c "type data\raw\climate_records.csv | python mapreduce\mapper.py | sort | python mapreduce\reducer.py"
+Tests: python tests/run_tests.py  (cross-platform, 26/26; mutating tests use a temporary DB copy)
 
-## Features
-- **Authentication & RBAC** — Admin / Analyst / Viewer accounts, configured via environment variables
-- **Ingestion** — CSV/JSON validation with station-median imputation for missing values; a real-data
-  fetcher for the free Open-Meteo Archive API; a real-time sensor stream simulator
-- **Storage** — partitioned file store mirroring HDFS layout, SQLite database, MongoDB-ready JSON export,
-  and the exact HDFS/Impala commands to reproduce it on a real cluster (`docs/HDFS_COMMANDS.md`)
-- **Processing** — Hadoop Streaming MapReduce (Python mapper/reducer) that runs identically in local
-  pipe mode and on a single-node/multi-node cluster
-- **Machine learning** — anomaly detection (z-score per station-month, with IsolationForest as an
-  independent second detector), least-squares trend forecasting, correlation analysis
-- **Dashboard** — Streamlit app with 5 pages: Dashboard, Monthly (MapReduce) Analysis, ML Insights,
-  Alerts, and Support tickets (plus an Admin ticket view)
-- **Alerts** — configurable thresholds (temperature 42 °C, rainfall 100 mm, CO₂ 430 ppm)
-- **Tableau** — views prepared from the MapReduce output CSV (`docs/TABLEAU.md`)
-
-## Quick start (Windows / Linux, no Docker)
-```bash
-pip install -r requirements.txt
-python src/generate_sample_data.py     # bundled synthetic dataset (fixed seed, reproducible)
-# — or real data:  python src/fetch_openmeteo.py   (Open-Meteo, Karachi, free, no key)
-python src/ingest.py                   # validation + partitioned storage
-```
-
-MapReduce:
-```bash
-# Linux/macOS
-cat data/raw/climate_records.csv | python mapreduce/mapper.py | sort | python mapreduce/reducer.py
-# Windows (PowerShell)
-cmd /c "type data\raw\climate_records.csv | python mapreduce\mapper.py | sort | python mapreduce\reducer.py"
-```
-
-Database, tests, dashboard:
-```bash
-python database/build_db.py
-python tests/run_tests.py
-streamlit run app.py                   # http://localhost:8501
-```
-On Windows, `run_demo.bat` runs the whole pipeline and launches the dashboard in one click.
-
-## Authentication
-No credentials are stored in this repository. Set passwords in your environment before starting
-the app (the username is the role name):
-```bash
-# Windows PowerShell
-$env:EARTHSCAPE_ADMIN_PASSWORD="your-password"
-$env:EARTHSCAPE_ANALYST_PASSWORD="your-password"   # optional
-$env:EARTHSCAPE_VIEWER_PASSWORD="your-password"    # optional
-```
-
-## Project structure
-```
-app.py                  Streamlit dashboard (RBAC, 5 pages)
-src/                    ingestion, ML models, alerts, Open-Meteo fetcher, data generator, backup
-mapreduce/              Hadoop Streaming mapper + reducer
-streaming/              real-time sensor stream simulator
-database/               SQLite builder (+ MongoDB JSON export)
-notebooks/              Jupyter EDA/ML notebook + R EDA script
-diagrams/               architecture, DFD 0/1, flowchart, ER, use-case (PNG + generator script)
-docs/                   results, HDFS commands, Tableau guide, viva prep, report outline
-data/                   raw dataset + processed MapReduce/ML outputs
-snapshots/              generated charts
-tests/                  end-to-end test suite (13 tests)
-```
-
-## Assumptions & limitations
-- Satellite data is ingested as satellite-derived tabular data; raw satellite image processing is out of scope.
-- Hadoop runs in local / single-node Streaming mode; the same code scales to a multi-node cluster.
-- The bundled dataset is synthetic (fixed seed) with injected anomalies and missing values for testing;
-  the Open-Meteo fetcher provides the real-data path.
-- Forecasts are linear-trend models, not deep-learning models.
-
-## Author
-**Sheikh Maaz Abdullah** — [github.com/sheikhmaazabdullah](https://github.com/sheikhmaazabdullah)
-
-## License
-MIT — see [LICENSE](LICENSE).
-
-## Dashboard (redesigned 30 Nov 2026)
-Streamlit + Plotly, dark climate theme, branded login, global station + date-range
-filters, scroll-to-zoom charts throughout. Seven sections: Overview (Pakistan
-station map, anomaly-marked temperature series, seasonal heatmap), Station
-Explorer, MapReduce Explorer (pipeline diagram + mapper/reducer code), ML Lab
-(z-score vs Isolation Forest comparison, correlation heatmap, forecast with
-confidence band), Alerts Center, Data & Quality, Support + Admin tickets.
-Theme lives in .streamlit/config.toml.
+## Verified results
+9,135 records · 300 monthly aggregates · 30 anomalies · Karachi +0.065°C/yr · 578 alerts · 26/26 tests passed (tests/run_tests.py)
+Full report: EarthScape_Project_Report.docx · Results detail: docs/RESULTS.md · Assumptions: ReadMe.doc

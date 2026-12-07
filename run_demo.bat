@@ -13,6 +13,6 @@ python database\build_db.py
 echo === 5/5 Tests ===
 python tests\run_tests.py
 echo.
-echo === Launching dashboard at http://localhost:8501 ===
+echo === Launching dashboard at http://localhost:8501 (login: admin - password from EARTHSCAPE_ADMIN_PASSWORD) ===
 streamlit run app.py
 pause

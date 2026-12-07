@@ -1,25 +1,16 @@
 """Build the EarthScape SQLite database (also exportable to MongoDB via the JSON export).
-Creates: users, stations, climate_records, alerts, support_tickets. Populates from the raw CSV."""
-import sqlite3, pathlib, sys, json, hashlib
+Creates: users (bcrypt), stations, climate_records, alerts, support_tickets, alert_config, notifications, audit_log, perf_log. Populates from the raw CSV."""
+import sqlite3, pathlib, sys, json
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]/"src"))
 import pandas as pd
 from alerts import check as check_alerts
+import db as _db, security
 BASE=pathlib.Path(__file__).resolve().parents[1]; DB=BASE/"database"/"earthscape.db"
 if DB.exists(): DB.unlink()
-con=sqlite3.connect(DB); cur=con.cursor()
-cur.executescript("""
-CREATE TABLE users(user_id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, role TEXT);
-CREATE TABLE stations(station_id INTEGER PRIMARY KEY, name TEXT UNIQUE, latitude REAL, longitude REAL);
-CREATE TABLE climate_records(record_id INTEGER PRIMARY KEY, station_id INTEGER REFERENCES stations, date TEXT, source TEXT, temperature_c REAL, rainfall_mm REAL, humidity_pct REAL, co2_ppm REAL);
-CREATE TABLE alerts(alert_id INTEGER PRIMARY KEY, station TEXT, date TEXT, type TEXT, message TEXT);
-CREATE TABLE support_tickets(ticket_id INTEGER PRIMARY KEY, username TEXT, message TEXT, status TEXT DEFAULT 'Open');
-""")
-# No accounts are seeded with credentials. Optionally set EARTHSCAPE_ADMIN_PASSWORD etc. in the
-# environment before running this script to create hashed accounts for those roles.
-import os
-for role in ("admin","analyst","viewer"):
-    pw=os.environ.get(f"EARTHSCAPE_{role.upper()}_PASSWORD")
-    if pw: cur.execute("INSERT INTO users(username,password_hash,role) VALUES(?,?,?)",(role,hashlib.sha256(pw.encode()).hexdigest(),role))
+con=_db.connect(DB); cur=con.cursor()   # creates every table (users, stations, climate_records, alerts, support_tickets,
+                                         # alert_config, notifications, audit_log, perf_log) - see src/db.py
+# demo users - bcrypt (salted, work factor 12) hashes; the app authenticates against this table
+security.ensure_demo_users(con)
 coords={"Karachi":(24.86,67.0),"Lahore":(31.55,74.34),"Islamabad":(33.73,73.09),"Quetta":(30.18,66.99),"Peshawar":(34.01,71.58)}
 for name,(la,lo) in coords.items(): cur.execute("INSERT INTO stations(name,latitude,longitude) VALUES(?,?,?)",(name,la,lo))
 sid={r[1]:r[0] for r in cur.execute("SELECT station_id,name FROM stations")}
