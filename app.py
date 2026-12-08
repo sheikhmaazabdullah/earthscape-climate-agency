@@ -75,9 +75,11 @@ st.markdown("""
   .kpi .label {color:#9FB3CC; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em;}
   .kpi .value {color:#F2F8F5; font-size:1.65rem; font-weight:700; line-height:1.25;}
   .kpi .sub {color:#7FD8BC; font-size:.82rem;}
-  .card {background:#121E33; border:1px solid rgba(120,160,220,.18); border-radius:12px; padding:18px 20px;}
-  .sect {color:#F2F8F5; font-size:1.25rem; font-weight:700; margin:10px 0 2px 0;}
-  .sectsub {color:#9FB3CC; font-size:.92rem; margin-bottom:10px;}
+  .card {background:#121E33; border:1px solid rgba(120,160,220,.18); border-radius:12px; padding:18px 20px; color:#DCE6F2;}
+  .card b, .card strong {color:#F2F8F5;}
+  .card code {background:#0B1220 !important; color:#8FF0CE !important; padding:1px 6px; border-radius:6px;}
+  .sect {font-size:1.25rem; font-weight:700; margin:10px 0 2px 0;}
+  .sectsub {opacity:.75; font-size:.92rem; margin-bottom:10px;}
   .foot {color:#63768F; font-size:.8rem; text-align:center; margin-top:28px;
          border-top:1px solid rgba(120,160,220,.15); padding-top:12px;}
   .brand {background: linear-gradient(150deg,#0E2A3F,#0E5A46); border-radius:14px;
@@ -86,8 +88,8 @@ st.markdown("""
   .brand p {color:#BFE8D8;}
   .brand .stat {color:#F2F8F5; font-size:1.3rem; font-weight:700;}
   .brand .statlabel {color:#9FD8C6; font-size:.78rem; text-transform:uppercase; letter-spacing:.07em;}
-  div[data-testid="stSidebar"] .sb-title {color:#F2F8F5; font-weight:800; font-size:1.15rem;}
-  div[data-testid="stSidebar"] .sb-sub {color:#9FB3CC; font-size:.8rem; margin-bottom:8px;}
+  div[data-testid="stSidebar"] .sb-title {font-weight:800; font-size:1.15rem;}
+  div[data-testid="stSidebar"] .sb-sub {opacity:.75; font-size:.8rem; margin-bottom:8px;}
 </style>
 """, unsafe_allow_html=True)
 
